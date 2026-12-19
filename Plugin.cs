@@ -16,9 +16,14 @@ namespace SaS2IndicatorsColorChanger;
 // ReSharper disable once ClassNeverInstantiated.Global
 public class Plugin : BasePlugin
 {
-    // Static properties to hold marker colors (readable from other classes)
+    // Marker colors, also readable from other mods
     public static Color MainPlayerMarkerColor { get; private set; } = new(1f, 0.5f, 0.4f, 1f); // default orange
     public static Color CoopPlayerMarkerColor { get; private set; } = new(0.4f, 0.5f, 1f, 1f); // default blue
+
+    /// <summary>
+    ///     Raised after a marker color changed. It can run on a background thread when the config file was edited.
+    /// </summary>
+    public static event Action ColorsChanged;
 
     private ConfigEntry<string> _mainPlayerColorConfig;
     private ConfigEntry<string> _coopPlayerColorConfig;
@@ -107,6 +112,9 @@ public class Plugin : BasePlugin
 
     private void UpdateColorsFromConfig()
     {
+        var oldMain = MainPlayerMarkerColor;
+        var oldCoop = CoopPlayerMarkerColor;
+
         // Parse main player color (RGB 0-255, A 0-1)
         var mainParts = _mainPlayerColorConfig.Value.Split(',');
         if (mainParts.Length == 4 &&
@@ -141,6 +149,9 @@ public class Plugin : BasePlugin
             Log.LogWarning(
                 $"Failed to parse CoopPlayerMarkerColor config value '{_coopPlayerColorConfig.Value}'. Keeping previous color.");
         }
+
+        if (!oldMain.Equals(MainPlayerMarkerColor) || !oldCoop.Equals(CoopPlayerMarkerColor))
+            ColorsChanged?.Invoke();
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
